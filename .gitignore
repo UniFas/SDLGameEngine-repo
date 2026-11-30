@@ -18,6 +18,10 @@
 mono_crash.*
 
 # Build results
+[Bb]uild*/
+vcpkg_installed/
+[Cc]MakeUserPresets.json
+Thumbs.db
 [Dd]ebug/
 [Dd]ebugPublic/
 [Rr]elease/
