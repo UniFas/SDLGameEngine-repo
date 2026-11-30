@@ -21,7 +21,6 @@ GLContext::GLContext(SDL_Window* window)
         throw std::runtime_error{"OpenGL function loading failed"};
     }
 
-    glViewport(0, 0, 640, 480);
 }
 
 GLContext::~GLContext()

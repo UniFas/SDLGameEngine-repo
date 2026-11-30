@@ -5,6 +5,8 @@
 #include <memory>
 
 class Level;
+class Renderer;
+class InputManager;
 
 // Engine owns the platform and graphics lifetime, then runs the active level.
 class Engine
@@ -19,6 +21,8 @@ public:
     Engine& operator=(Engine&&) = delete;
 
     void run(std::unique_ptr<Level> first_level);
+    [[nodiscard]] Renderer& renderer() noexcept;
+    [[nodiscard]] InputManager& input() noexcept;
 
 private:
     class Impl;

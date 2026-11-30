@@ -1,13 +1,18 @@
 #include "engine/Engine.h"
 
 #include "GLContext.h"
+#include "GLRenderer.h"
 #include "SdlContext.h"
 #include "Window.h"
+#include "engine/InputManager.h"
 #include "engine/Level.h"
+#include "engine/Renderer.h"
 
 #include <SDL3/SDL.h>
-#include <glad/glad.h>
 
+#include <algorithm>
+#include <chrono>
+#include <cmath>
 #include <stdexcept>
 #include <string>
 
@@ -15,27 +20,49 @@ class Engine::Impl
 {
 public:
     explicit Impl(const EngineConfig& engine_config)
-        : sdl_context{}, window{engine_config.title, engine_config.width, engine_config.height},
-          gl_context{window.native_handle()}
+        : config{engine_config}, sdl_context{}, window{config.title, config.width, config.height},
+          gl_context{window.native_handle()},
+          input{}, renderer{config.width, config.height, config.width, config.height}
     {
+        int drawable_width{};
+        int drawable_height{};
+        if (SDL_GetWindowSizeInPixels(window.native_handle(), &drawable_width, &drawable_height))
+        {
+            renderer.resize(drawable_width, drawable_height);
+        }
     }
 
+    EngineConfig config;
     SdlContext sdl_context;
     Window window;
     GLContext gl_context;
+    InputManager input;
+    GLRenderer renderer;
 };
 
 Engine::Engine(const EngineConfig& config)
     : impl_{}
 {
-    if (config.width <= 0 || config.height <= 0)
+    if (config.width <= 0 || config.height <= 0 || !std::isfinite(config.fixed_timestep) ||
+        !std::isfinite(config.max_accumulated_time) || config.fixed_timestep <= 0.0F ||
+        config.max_accumulated_time < config.fixed_timestep)
     {
-        throw std::invalid_argument{"Window dimensions must be positive"};
+        throw std::invalid_argument{"Window dimensions and fixed-step timing settings must be valid"};
     }
     impl_ = std::make_unique<Impl>(config);
 }
 
 Engine::~Engine() = default;
+
+Renderer& Engine::renderer() noexcept
+{
+    return impl_->renderer;
+}
+
+InputManager& Engine::input() noexcept
+{
+    return impl_->input;
+}
 
 void Engine::run(std::unique_ptr<Level> first_level)
 {
@@ -44,20 +71,43 @@ void Engine::run(std::unique_ptr<Level> first_level)
         throw std::invalid_argument{"The first level cannot be null"};
     }
 
+    impl_->input.update();
+    first_level->update(0.0F, impl_->input);
+
     bool running = true;
+    float accumulator{};
+    auto previous_frame = std::chrono::steady_clock::now();
     while (running)
     {
-        SDL_Event event{};
-        while (SDL_PollEvent(&event))
+        const InputEvents events = impl_->input.poll_events();
+        if (events.quit_requested)
         {
-            if (event.type == SDL_EVENT_QUIT)
+            break;
+        }
+        if (events.window_resized)
+        {
+            int drawable_width{};
+            int drawable_height{};
+            if (SDL_GetWindowSizeInPixels(impl_->window.native_handle(), &drawable_width, &drawable_height))
             {
-                running = false;
+                impl_->renderer.resize(drawable_width, drawable_height);
             }
         }
+        impl_->input.update();
 
-        glClearColor(0.02F, 0.025F, 0.08F, 1.0F);
-        glClear(GL_COLOR_BUFFER_BIT);
+        const auto current_frame = std::chrono::steady_clock::now();
+        const std::chrono::duration<float> elapsed = current_frame - previous_frame;
+        previous_frame = current_frame;
+        const float frame_time = std::clamp(elapsed.count(), 0.0F, impl_->config.max_accumulated_time);
+        accumulator = std::min(accumulator + frame_time, impl_->config.max_accumulated_time);
+        while (accumulator >= impl_->config.fixed_timestep)
+        {
+            first_level->update(impl_->config.fixed_timestep, impl_->input);
+            accumulator -= impl_->config.fixed_timestep;
+        }
+
+        impl_->renderer.begin_frame(0.02F, 0.025F, 0.08F, 1.0F);
+        first_level->render(impl_->renderer);
         SDL_GL_SwapWindow(impl_->window.native_handle());
     }
 }

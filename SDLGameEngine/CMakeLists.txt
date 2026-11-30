@@ -1,16 +1,37 @@
 add_library(SDLGameEngine STATIC
+    include/engine/Actor.h
+    include/engine/Animation.h
+    include/engine/Animator.h
     include/engine/Engine.h
     include/engine/EngineConfig.h
     include/engine/Game.h
+    include/engine/InputManager.h
     include/engine/Level.h
+    include/engine/PhysicsWorld.h
+    include/engine/Renderer.h
     src/Engine.cpp
     src/EntryPoint.cpp
+    src/Animation.cpp
+    src/Animator.cpp
+    src/GLRenderer.cpp
+    src/GLRenderer.h
     src/GLContext.cpp
     src/GLContext.h
+    src/Level.cpp
+    src/PhysicsWorld.cpp
+    src/InputManager.cpp
+    src/ResourceManager.cpp
+    src/ResourceManager.h
     src/SdlContext.cpp
     src/SdlContext.h
+    src/Shader.cpp
+    src/Shader.h
+    src/Texture.cpp
+    src/Texture.h
     src/Window.cpp
     src/Window.h
+    shaders/sprite.vert
+    shaders/sprite.frag
 )
 
 target_include_directories(SDLGameEngine

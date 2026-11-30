@@ -8,4 +8,6 @@ struct EngineConfig
     std::string title{"Shooter"};
     int width{640};
     int height{480};
+    float fixed_timestep{1.0F / 60.0F};
+    float max_accumulated_time{0.25F};
 };

@@ -35,7 +35,7 @@ In Visual Studio, choose **File → Open → Folder** and select the repository.
 
 ## Controls
 
-Stage 1 only opens a window. Game controls will be added in later stages.
+Move with the arrow keys or WASD. Hold **Space** to fire missiles. With a gamepad, use the left stick or D-pad to move and the **South** face button to fire (A on Xbox, X on PlayStation).
 
 ## Project structure and architecture
 

@@ -1,4 +1,14 @@
-add_executable(Shooter ShooterGame.cpp)
+add_executable(Shooter
+    GameActors.cpp
+    GameActors.h
+    Missile.cpp
+    Missile.h
+    PlayerShip.cpp
+    PlayerShip.h
+    ShooterGame.cpp
+    ShooterLevel.cpp
+    ShooterLevel.h
+)
 target_link_libraries(Shooter PRIVATE SDLGameEngine)
 enable_warnings(Shooter)
 
