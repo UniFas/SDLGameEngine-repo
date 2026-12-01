@@ -22,6 +22,8 @@ public:
     void draw_sprite(const std::string& texture_path, int frame_index,
                      int frame_width, int frame_height, int columns, int rows,
                      Vec2 center, float rotation_radians, Vec2 scale) override;
+    void draw_scrolling_layer(const std::string& texture_path, float vertical_offset_pixels,
+                              TextureWrap wrap_mode) override;
 
 private:
     void update_projection();

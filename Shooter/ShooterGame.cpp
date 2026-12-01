@@ -16,7 +16,7 @@ class ShooterGame final : public Game
 public:
     [[nodiscard]] EngineConfig config() const override
     {
-        return EngineConfig{.title = "Xenon 2000 - Stage 4", .width = kWindowWidth, .height = kWindowHeight};
+        return EngineConfig{.title = "Xenon Clone", .width = kWindowWidth, .height = kWindowHeight};
     }
 
     void setup(Engine& engine) override

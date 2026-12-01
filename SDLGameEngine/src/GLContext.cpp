@@ -6,21 +6,35 @@
 #include <stdexcept>
 #include <string>
 
+namespace
+{
+class ContextHandle
+{
+public:
+    explicit ContextHandle(SDL_GLContext value) noexcept : value_{value} {}
+    ~ContextHandle() { if (value_ != nullptr) SDL_GL_DestroyContext(value_); }
+    ContextHandle(const ContextHandle&) = delete;
+    ContextHandle& operator=(const ContextHandle&) = delete;
+    [[nodiscard]] SDL_GLContext get() const noexcept { return value_; }
+    [[nodiscard]] SDL_GLContext release() noexcept { const SDL_GLContext value = value_; value_ = nullptr; return value; }
+private:
+    SDL_GLContext value_{};
+};
+}
+
 GLContext::GLContext(SDL_Window* window)
 {
-    context_ = SDL_GL_CreateContext(window);
-    if (context_ == nullptr)
+    ContextHandle context{SDL_GL_CreateContext(window)};
+    if (context.get() == nullptr)
     {
         throw std::runtime_error(std::string{"OpenGL context creation failed: "} + SDL_GetError());
     }
 
     if (gladLoadGLLoader(reinterpret_cast<GLADloadproc>(SDL_GL_GetProcAddress)) == 0)
     {
-        SDL_GL_DestroyContext(context_);
-        context_ = nullptr;
         throw std::runtime_error{"OpenGL function loading failed"};
     }
-
+    context_ = context.release();
 }
 
 GLContext::~GLContext()

@@ -7,6 +7,18 @@
 #include <stdexcept>
 #include <string>
 
+namespace
+{
+class SdlInitGuard
+{
+public:
+    ~SdlInitGuard() { if (active_) SDL_Quit(); }
+    void release() noexcept { active_ = false; }
+private:
+    bool active_{true};
+};
+}
+
 SdlContext::SdlContext()
 {
     SDL_SetMainReady();
@@ -14,15 +26,15 @@ SdlContext::SdlContext()
     {
         throw std::runtime_error(std::string{"SDL initialization failed: "} + SDL_GetError());
     }
+    SdlInitGuard init_guard;
 
     if (!SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3) ||
         !SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3) ||
         !SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE))
     {
-        const std::string error = std::string{"OpenGL attribute setup failed: "} + SDL_GetError();
-        SDL_Quit();
-        throw std::runtime_error{error};
+        throw std::runtime_error{std::string{"OpenGL attribute setup failed: "} + SDL_GetError()};
     }
+    init_guard.release();
 }
 
 SdlContext::~SdlContext()

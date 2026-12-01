@@ -42,6 +42,18 @@ private:
 
 Texture::Texture(const std::string& path)
 {
+    std::vector<unsigned char> pixels = load_keyed_bmp(path, width_, height_);
+    upload(std::move(pixels), path);
+}
+
+Texture::Texture(int width, int height, std::vector<unsigned char> pixels, const std::string& name)
+    : width_{width}, height_{height}
+{
+    upload(std::move(pixels), name);
+}
+
+std::vector<unsigned char> Texture::load_keyed_bmp(const std::string& path, int& width, int& height)
+{
     SurfacePointer source{SDL_LoadBMP(path.c_str()), SDL_DestroySurface};
     if (!source)
     {
@@ -54,23 +66,23 @@ Texture::Texture(const std::string& path)
         throw std::runtime_error{"Could not convert BMP '" + path + "' to RGBA32: " + SDL_GetError()};
     }
 
-    width_ = rgba->w;
-    height_ = rgba->h;
-    if (width_ <= 0 || height_ <= 0 || rgba->pitch < width_ * 4)
+    width = rgba->w;
+    height = rgba->h;
+    if (width <= 0 || height <= 0 || rgba->pitch < width * 4)
     {
         throw std::runtime_error{"BMP has invalid dimensions or row pitch: '" + path + "'"};
     }
 
-    const std::size_t row_size = static_cast<std::size_t>(width_) * 4U;
-    std::vector<unsigned char> pixels(row_size * static_cast<std::size_t>(height_));
+    const std::size_t row_size = static_cast<std::size_t>(width) * 4U;
+    std::vector<unsigned char> pixels(row_size * static_cast<std::size_t>(height));
     {
         SurfaceLock lock{*rgba};
         const auto* source_pixels = static_cast<const unsigned char*>(rgba->pixels);
-        for (int row = 0; row < height_; ++row)
+        for (int row = 0; row < height; ++row)
         {
             auto* destination_row = pixels.data() + static_cast<std::size_t>(row) * row_size;
             const auto* source_row = source_pixels + static_cast<std::size_t>(row) * static_cast<std::size_t>(rgba->pitch);
-            for (int column = 0; column < width_; ++column)
+            for (int column = 0; column < width; ++column)
             {
                 const std::size_t offset = static_cast<std::size_t>(column) * 4U;
                 destination_row[offset] = source_row[offset];
@@ -84,10 +96,28 @@ Texture::Texture(const std::string& path)
         }
     }
 
+    return pixels;
+}
+
+void Texture::upload(std::vector<unsigned char> pixels, const std::string& name)
+{
+    if (width_ <= 0 || height_ <= 0 || pixels.size() != static_cast<std::size_t>(width_) *
+            static_cast<std::size_t>(height_) * 4U)
+    {
+        throw std::runtime_error{"Pixel data has invalid dimensions for texture '" + name + "'"};
+    }
+    for (std::size_t offset = 0; offset < pixels.size(); offset += 4U)
+    {
+        if (pixels[offset] == 255U && pixels[offset + 1U] == 0U && pixels[offset + 2U] == 255U)
+        {
+            pixels[offset + 3U] = 0U;
+        }
+    }
+
     glGenTextures(1, &texture_);
     if (texture_ == 0U)
     {
-        throw std::runtime_error{"OpenGL could not allocate texture for '" + path + "'"};
+        throw std::runtime_error{"OpenGL could not allocate texture for '" + name + "'"};
     }
 
     glBindTexture(GL_TEXTURE_2D, texture_);
@@ -103,7 +133,7 @@ Texture::Texture(const std::string& path)
     glPixelStorei(GL_UNPACK_ALIGNMENT, previous_alignment);
     glBindTexture(GL_TEXTURE_2D, 0);
 
-    std::clog << "[debug] Loaded texture: " << path << '\n';
+    std::clog << "[debug] Loaded texture: " << name << '\n';
 }
 
 Texture::~Texture()
@@ -118,6 +148,23 @@ void Texture::bind(unsigned int texture_unit) const
 {
     glActiveTexture(GL_TEXTURE0 + texture_unit);
     glBindTexture(GL_TEXTURE_2D, texture_);
+}
+
+void Texture::set_wrap(TextureWrap wrap_mode)
+{
+    if (wrap_mode_ == wrap_mode) return;
+    GLenum gl_wrap = GL_CLAMP_TO_EDGE;
+    switch (wrap_mode)
+    {
+    case TextureWrap::ClampToEdge: gl_wrap = GL_CLAMP_TO_EDGE; break;
+    case TextureWrap::Repeat: gl_wrap = GL_REPEAT; break;
+    case TextureWrap::MirroredRepeat: gl_wrap = GL_MIRRORED_REPEAT; break;
+    }
+    glBindTexture(GL_TEXTURE_2D, texture_);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, static_cast<GLint>(gl_wrap));
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, static_cast<GLint>(gl_wrap));
+    glBindTexture(GL_TEXTURE_2D, 0);
+    wrap_mode_ = wrap_mode;
 }
 
 int Texture::width() const noexcept

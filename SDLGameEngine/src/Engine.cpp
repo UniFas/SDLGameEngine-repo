@@ -45,7 +45,8 @@ Engine::Engine(const EngineConfig& config)
 {
     if (config.width <= 0 || config.height <= 0 || !std::isfinite(config.fixed_timestep) ||
         !std::isfinite(config.max_accumulated_time) || config.fixed_timestep <= 0.0F ||
-        config.max_accumulated_time < config.fixed_timestep)
+        config.max_accumulated_time < config.fixed_timestep ||
+        !std::isfinite(config.auto_exit_after_seconds) || config.auto_exit_after_seconds < 0.0F)
     {
         throw std::invalid_argument{"Window dimensions and fixed-step timing settings must be valid"};
     }
@@ -77,8 +78,14 @@ void Engine::run(std::unique_ptr<Level> first_level)
     bool running = true;
     float accumulator{};
     auto previous_frame = std::chrono::steady_clock::now();
+    const auto run_started = previous_frame;
     while (running)
     {
+        if (impl_->config.auto_exit_after_seconds > 0.0F)
+        {
+            const std::chrono::duration<float> run_time = std::chrono::steady_clock::now() - run_started;
+            if (run_time.count() >= impl_->config.auto_exit_after_seconds) break;
+        }
         const InputEvents events = impl_->input.poll_events();
         if (events.quit_requested)
         {

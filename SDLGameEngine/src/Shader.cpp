@@ -10,6 +10,33 @@
 
 namespace
 {
+class ShaderHandle
+{
+public:
+    explicit ShaderHandle(GLuint value = 0U) noexcept : value_{value} {}
+    ~ShaderHandle() { if (value_ != 0U) glDeleteShader(value_); }
+    ShaderHandle(const ShaderHandle&) = delete;
+    ShaderHandle& operator=(const ShaderHandle&) = delete;
+    ShaderHandle(ShaderHandle&& other) noexcept : value_{other.release()} {}
+    [[nodiscard]] GLuint get() const noexcept { return value_; }
+    [[nodiscard]] GLuint release() noexcept { const GLuint value = value_; value_ = 0U; return value; }
+private:
+    GLuint value_{};
+};
+
+class ProgramHandle
+{
+public:
+    explicit ProgramHandle(GLuint value = 0U) noexcept : value_{value} {}
+    ~ProgramHandle() { if (value_ != 0U) glDeleteProgram(value_); }
+    ProgramHandle(const ProgramHandle&) = delete;
+    ProgramHandle& operator=(const ProgramHandle&) = delete;
+    [[nodiscard]] GLuint get() const noexcept { return value_; }
+    [[nodiscard]] GLuint release() noexcept { const GLuint value = value_; value_ = 0U; return value; }
+private:
+    GLuint value_{};
+};
+
 [[nodiscard]] std::string read_file(const std::string& path)
 {
     std::ifstream file{path, std::ios::binary};
@@ -55,25 +82,24 @@ namespace
     return log;
 }
 
-[[nodiscard]] unsigned int compile_shader(unsigned int type, const std::string& path)
+[[nodiscard]] ShaderHandle compile_shader(unsigned int type, const std::string& path)
 {
     const std::string source = read_file(path);
-    const unsigned int shader = glCreateShader(type);
-    if (shader == 0U)
+    ShaderHandle shader{glCreateShader(type)};
+    if (shader.get() == 0U)
     {
         throw std::runtime_error{"Could not create shader for file '" + path + "'"};
     }
 
     const char* source_data = source.c_str();
-    glShaderSource(shader, 1, &source_data, nullptr);
-    glCompileShader(shader);
+    glShaderSource(shader.get(), 1, &source_data, nullptr);
+    glCompileShader(shader.get());
 
     int compiled{};
-    glGetShaderiv(shader, GL_COMPILE_STATUS, &compiled);
+    glGetShaderiv(shader.get(), GL_COMPILE_STATUS, &compiled);
     if (compiled == 0)
     {
-        const std::string message = shader_log(shader);
-        glDeleteShader(shader);
+        const std::string message = shader_log(shader.get());
         throw std::runtime_error{"Shader compilation failed for '" + path + "':\n" + message};
     }
     return shader;
@@ -82,41 +108,26 @@ namespace
 
 Shader::Shader(const std::string& vertex_path, const std::string& fragment_path)
 {
-    const unsigned int vertex = compile_shader(GL_VERTEX_SHADER, vertex_path);
-    unsigned int fragment{};
-    try
+    ShaderHandle vertex = compile_shader(GL_VERTEX_SHADER, vertex_path);
+    ShaderHandle fragment = compile_shader(GL_FRAGMENT_SHADER, fragment_path);
+    ProgramHandle program{glCreateProgram()};
+    if (program.get() == 0U)
     {
-        fragment = compile_shader(GL_FRAGMENT_SHADER, fragment_path);
-    }
-    catch (...)
-    {
-        glDeleteShader(vertex);
-        throw;
-    }
-
-    program_ = glCreateProgram();
-    if (program_ == 0U)
-    {
-        glDeleteShader(vertex);
-        glDeleteShader(fragment);
         throw std::runtime_error{"Could not create the sprite shader program"};
     }
 
-    glAttachShader(program_, vertex);
-    glAttachShader(program_, fragment);
-    glLinkProgram(program_);
+    glAttachShader(program.get(), vertex.get());
+    glAttachShader(program.get(), fragment.get());
+    glLinkProgram(program.get());
 
     int linked{};
-    glGetProgramiv(program_, GL_LINK_STATUS, &linked);
-    glDeleteShader(vertex);
-    glDeleteShader(fragment);
+    glGetProgramiv(program.get(), GL_LINK_STATUS, &linked);
     if (linked == 0)
     {
-        const std::string message = program_log(program_);
-        glDeleteProgram(program_);
-        program_ = 0U;
+        const std::string message = program_log(program.get());
         throw std::runtime_error{"Shader link failed for '" + vertex_path + "' and '" + fragment_path + "':\n" + message};
     }
+    program_ = program.release();
 }
 
 Shader::~Shader()

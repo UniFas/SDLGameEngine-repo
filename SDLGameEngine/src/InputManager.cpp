@@ -71,6 +71,15 @@ struct AxisBinding
     GamepadButton negative_button{};
     GamepadButton positive_button{};
 };
+
+struct GamepadDeleter
+{
+    void operator()(SDL_Gamepad* gamepad) const noexcept
+    {
+        if (gamepad != nullptr) SDL_CloseGamepad(gamepad);
+    }
+};
+using GamepadHandle = std::unique_ptr<SDL_Gamepad, GamepadDeleter>;
 }
 
 class InputManager::Impl
@@ -79,24 +88,17 @@ public:
     Impl()
     {
         int gamepad_count{};
-        SDL_JoystickID* gamepad_ids = SDL_GetGamepads(&gamepad_count);
+        std::unique_ptr<SDL_JoystickID, decltype(&SDL_free)> gamepad_ids{SDL_GetGamepads(&gamepad_count), SDL_free};
         if (gamepad_ids != nullptr)
         {
             for (int index = 0; index < gamepad_count; ++index)
             {
-                open_gamepad(gamepad_ids[index]);
+                open_gamepad(gamepad_ids.get()[index]);
             }
-            SDL_free(gamepad_ids);
         }
     }
 
-    ~Impl()
-    {
-        for (SDL_Gamepad* gamepad : gamepads_)
-        {
-            SDL_CloseGamepad(gamepad);
-        }
-    }
+    ~Impl() = default;
 
     [[nodiscard]] InputEvents poll_events()
     {
@@ -182,8 +184,9 @@ public:
             value += key_pressed(key) ? 1.0F : 0.0F;
         }
 
-        for (SDL_Gamepad* gamepad : gamepads_)
+        for (const GamepadHandle& gamepad_handle : gamepads_)
         {
+            SDL_Gamepad* gamepad = gamepad_handle.get();
             const Sint16 raw_axis = SDL_GetGamepadAxis(gamepad, to_sdl_axis(found->second.stick_axis));
             float stick_value = static_cast<float>(raw_axis) / 32767.0F;
             if (std::abs(stick_value) < kGamepadDeadZone)
@@ -219,8 +222,8 @@ private:
 
     [[nodiscard]] bool button_pressed(GamepadButton button) const
     {
-        return std::any_of(gamepads_.begin(), gamepads_.end(), [button](SDL_Gamepad* gamepad) {
-            return button_pressed(gamepad, button);
+        return std::any_of(gamepads_.begin(), gamepads_.end(), [button](const GamepadHandle& gamepad) {
+            return button_pressed(gamepad.get(), button);
         });
     }
 
@@ -231,33 +234,32 @@ private:
 
     void open_gamepad(SDL_JoystickID instance_id)
     {
-        const auto exists = std::any_of(gamepads_.begin(), gamepads_.end(), [instance_id](SDL_Gamepad* gamepad) {
-            return SDL_GetGamepadID(gamepad) == instance_id;
+        const auto exists = std::any_of(gamepads_.begin(), gamepads_.end(), [instance_id](const GamepadHandle& gamepad) {
+            return SDL_GetGamepadID(gamepad.get()) == instance_id;
         });
         if (!exists && SDL_IsGamepad(instance_id))
         {
             if (SDL_Gamepad* gamepad = SDL_OpenGamepad(instance_id))
             {
-                gamepads_.push_back(gamepad);
+                gamepads_.emplace_back(gamepad);
             }
         }
     }
 
     void close_gamepad(SDL_JoystickID instance_id)
     {
-        const auto found = std::find_if(gamepads_.begin(), gamepads_.end(), [instance_id](SDL_Gamepad* gamepad) {
-            return SDL_GetGamepadID(gamepad) == instance_id;
+        const auto found = std::find_if(gamepads_.begin(), gamepads_.end(), [instance_id](const GamepadHandle& gamepad) {
+            return SDL_GetGamepadID(gamepad.get()) == instance_id;
         });
         if (found != gamepads_.end())
         {
-            SDL_CloseGamepad(*found);
             gamepads_.erase(found);
         }
     }
 
     static constexpr std::size_t kKeyboardStateSize = SDL_SCANCODE_COUNT;
     std::array<bool, kKeyboardStateSize> keyboard_state_{};
-    std::vector<SDL_Gamepad*> gamepads_;
+    std::vector<GamepadHandle> gamepads_;
     std::unordered_map<std::string, ActionBinding> actions_;
     std::unordered_map<std::string, AxisBinding> axes_;
 };

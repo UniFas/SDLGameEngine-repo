@@ -4,6 +4,8 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <array>
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <iostream>
 #include <stdexcept>
@@ -105,7 +107,12 @@ void GLRenderer::resize(int drawable_width, int drawable_height)
         return;
     }
 
-    glViewport(0, 0, drawable_width, drawable_height);
+    const float scale = std::min(static_cast<float>(drawable_width) / static_cast<float>(logical_width_),
+                                 static_cast<float>(drawable_height) / static_cast<float>(logical_height_));
+    const int viewport_width = static_cast<int>(std::lround(static_cast<float>(logical_width_) * scale));
+    const int viewport_height = static_cast<int>(std::lround(static_cast<float>(logical_height_) * scale));
+    glViewport((drawable_width - viewport_width) / 2, (drawable_height - viewport_height) / 2,
+               viewport_width, viewport_height);
     update_projection();
 }
 
@@ -150,6 +157,38 @@ void GLRenderer::draw_sprite(const std::string& texture_path, int frame_index,
     glDrawArrays(GL_TRIANGLES, 0, 6);
     glBindVertexArray(0);
     check_gl_error("sprite draw");
+}
+
+void GLRenderer::draw_scrolling_layer(const std::string& texture_path, float vertical_offset_pixels,
+                                      TextureWrap wrap_mode)
+{
+    if (!std::isfinite(vertical_offset_pixels))
+        throw std::invalid_argument{"Background scroll offset must be finite"};
+
+    Texture& texture = texture_path == "@generated/star-layer"
+        ? resources_.star_layer()
+        : resources_.texture(texture_path);
+    if (texture.width() != logical_width_ || texture.height() != logical_height_)
+        throw std::invalid_argument{"Scrolling layer dimensions must match the logical resolution for '" +
+                                   texture_path + "'"};
+
+    texture.set_wrap(wrap_mode);
+    const float offset = -vertical_offset_pixels / static_cast<float>(texture.height());
+    glm::mat4 model{1.0F};
+    model = glm::translate(model, glm::vec3{static_cast<float>(logical_width_) * 0.5F,
+                                            static_cast<float>(logical_height_) * 0.5F, 0.0F});
+    model = glm::scale(model, glm::vec3{static_cast<float>(logical_width_),
+                                        static_cast<float>(logical_height_), 1.0F});
+
+    shader_.use();
+    shader_.set_matrix("uProjection", projection_);
+    shader_.set_matrix("uModel", model);
+    shader_.set_vector("uUVRect", glm::vec4{0.0F, offset, 1.0F, 1.0F + offset});
+    texture.bind();
+    glBindVertexArray(vertex_array_);
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+    glBindVertexArray(0);
+    check_gl_error("scrolling layer draw");
 }
 
 void GLRenderer::update_projection()

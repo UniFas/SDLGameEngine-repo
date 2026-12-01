@@ -23,6 +23,7 @@
   ],
   "buildPresets": [
     { "name": "debug", "configurePreset": "default", "configuration": "Debug" },
+    { "name": "release", "configurePreset": "default", "configuration": "Release" },
     { "name": "asan", "configurePreset": "asan", "configuration": "Debug" }
   ]
 }
