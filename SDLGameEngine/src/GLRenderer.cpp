@@ -23,7 +23,9 @@ void check_gl_error(const char* operation)
     const GLenum error = glGetError();
     if (error != GL_NO_ERROR)
     {
-        throw std::runtime_error{std::string{"OpenGL error after "} + operation + ": " + std::to_string(error)};
+        const std::string message = std::string{"OpenGL error after "} + operation + ": " +
+                                    std::to_string(error);
+        throw std::runtime_error{message};
     }
 #else
     static_cast<void>(operation);
@@ -49,11 +51,10 @@ GLRenderer::GLRenderer(int logical_width, int logical_height, int drawable_width
          0.5F, -0.5F, 1.0F, 0.0F
     };
 
-    glGenVertexArrays(1, &vertex_array_);
-    glGenBuffers(1, &vertex_buffer_);
-    glBindVertexArray(vertex_array_);
-    glBindBuffer(GL_ARRAY_BUFFER, vertex_buffer_);
-    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(float)), vertices.data(), GL_STATIC_DRAW);
+    glBindVertexArray(vertex_array_.get());
+    glBindBuffer(GL_ARRAY_BUFFER, vertex_buffer_.get());
+    const auto vertex_data_size = static_cast<GLsizeiptr>(vertices.size() * sizeof(float));
+    glBufferData(GL_ARRAY_BUFFER, vertex_data_size, vertices.data(), GL_STATIC_DRAW);
 
     constexpr GLsizei stride = static_cast<GLsizei>(kVertexComponents * static_cast<int>(sizeof(float)));
     glVertexAttribPointer(0, kPositionComponents, GL_FLOAT, GL_FALSE, stride, nullptr);
@@ -82,17 +83,7 @@ GLRenderer::GLRenderer(int logical_width, int logical_height, int drawable_width
     std::clog << "[debug] ResourceManager cache verified: Ship1.bmp loaded once (two requests).\n";
 }
 
-GLRenderer::~GLRenderer()
-{
-    if (vertex_buffer_ != 0U)
-    {
-        glDeleteBuffers(1, &vertex_buffer_);
-    }
-    if (vertex_array_ != 0U)
-    {
-        glDeleteVertexArrays(1, &vertex_array_);
-    }
-}
+GLRenderer::~GLRenderer() = default;
 
 void GLRenderer::begin_frame(float red, float green, float blue, float alpha)
 {
@@ -129,17 +120,21 @@ void GLRenderer::draw_sprite(const std::string& texture_path, int frame_index,
     Texture& texture = resources_.texture(texture_path);
     if (texture.width() != columns * frame_width || texture.height() != rows * frame_height)
     {
-        throw std::invalid_argument{"Sprite sheet dimensions do not match frame layout for '" + texture_path + "'"};
+        const std::string message = "Sprite sheet dimensions do not match frame layout for '" +
+                                    texture_path + "'";
+        throw std::invalid_argument{message};
     }
 
     const int column = frame_index % columns;
     const int row = frame_index / columns;
     const float half_texel_x = 0.5F / static_cast<float>(texture.width());
     const float half_texel_y = 0.5F / static_cast<float>(texture.height());
-    const float u_min = static_cast<float>(column * frame_width) / static_cast<float>(texture.width()) + half_texel_x;
-    const float v_min = static_cast<float>(row * frame_height) / static_cast<float>(texture.height()) + half_texel_y;
-    const float u_max = static_cast<float>((column + 1) * frame_width) / static_cast<float>(texture.width()) - half_texel_x;
-    const float v_max = static_cast<float>((row + 1) * frame_height) / static_cast<float>(texture.height()) - half_texel_y;
+    const float texture_width = static_cast<float>(texture.width());
+    const float texture_height = static_cast<float>(texture.height());
+    const float u_min = static_cast<float>(column * frame_width) / texture_width + half_texel_x;
+    const float v_min = static_cast<float>(row * frame_height) / texture_height + half_texel_y;
+    const float u_max = static_cast<float>((column + 1) * frame_width) / texture_width - half_texel_x;
+    const float v_max = static_cast<float>((row + 1) * frame_height) / texture_height - half_texel_y;
 
     // The quad is centered at its pivot, so T * R * S scales and rotates around the sprite center.
     glm::mat4 model{1.0F};
@@ -153,7 +148,7 @@ void GLRenderer::draw_sprite(const std::string& texture_path, int frame_index,
     shader_.set_matrix("uModel", model);
     shader_.set_vector("uUVRect", glm::vec4{u_min, v_min, u_max, v_max});
     texture.bind();
-    glBindVertexArray(vertex_array_);
+    glBindVertexArray(vertex_array_.get());
     glDrawArrays(GL_TRIANGLES, 0, 6);
     glBindVertexArray(0);
     check_gl_error("sprite draw");
@@ -185,7 +180,7 @@ void GLRenderer::draw_scrolling_layer(const std::string& texture_path, float ver
     shader_.set_matrix("uModel", model);
     shader_.set_vector("uUVRect", glm::vec4{0.0F, offset, 1.0F, 1.0F + offset});
     texture.bind();
-    glBindVertexArray(vertex_array_);
+    glBindVertexArray(vertex_array_.get());
     glDrawArrays(GL_TRIANGLES, 0, 6);
     glBindVertexArray(0);
     check_gl_error("scrolling layer draw");

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ResourceManager.h"
+#include "GLHandles.h"
 #include "engine/Renderer.h"
 
 #include <glm/mat4x4.hpp>
@@ -30,8 +31,8 @@ private:
 
     ResourceManager resources_;
     Shader& shader_;
-    unsigned int vertex_array_{};
-    unsigned int vertex_buffer_{};
+    VertexArrayHandle vertex_array_;
+    BufferHandle vertex_buffer_;
     int logical_width_{};
     int logical_height_{};
     glm::mat4 projection_{1.0F};

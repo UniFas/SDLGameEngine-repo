@@ -125,7 +125,9 @@ Shader::Shader(const std::string& vertex_path, const std::string& fragment_path)
     if (linked == 0)
     {
         const std::string message = program_log(program.get());
-        throw std::runtime_error{"Shader link failed for '" + vertex_path + "' and '" + fragment_path + "':\n" + message};
+        const std::string error = "Shader link failed for '" + vertex_path + "' and '" +
+                                  fragment_path + "':\n" + message;
+        throw std::runtime_error{error};
     }
     program_ = program.release();
 }

@@ -35,7 +35,8 @@ void Level::destroy(Actor& actor)
         throw std::invalid_argument{"Cannot destroy an actor that this level does not own"};
     }
 
-    const bool already_queued = std::find(destroy_queue_.begin(), destroy_queue_.end(), &actor) != destroy_queue_.end();
+    const bool already_queued =
+        std::find(destroy_queue_.begin(), destroy_queue_.end(), &actor) != destroy_queue_.end();
     if (!already_queued)
     {
         destroy_queue_.push_back(&actor);
@@ -88,9 +89,12 @@ void Level::apply_queues()
 {
     for (Actor* actor_to_destroy : destroy_queue_)
     {
-        const auto found = std::find_if(actors_.begin(), actors_.end(), [actor_to_destroy](const auto& actor) {
-            return actor.get() == actor_to_destroy;
-        });
+        const auto found = std::find_if(
+            actors_.begin(), actors_.end(),
+            [actor_to_destroy](const auto& actor)
+            {
+                return actor.get() == actor_to_destroy;
+            });
         if (found != actors_.end())
         {
             physics_world_->destroy_body(**found);

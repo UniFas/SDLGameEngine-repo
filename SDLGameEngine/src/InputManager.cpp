@@ -88,7 +88,8 @@ public:
     Impl()
     {
         int gamepad_count{};
-        std::unique_ptr<SDL_JoystickID, decltype(&SDL_free)> gamepad_ids{SDL_GetGamepads(&gamepad_count), SDL_free};
+        std::unique_ptr<SDL_JoystickID, decltype(&SDL_free)> gamepad_ids{
+            SDL_GetGamepads(&gamepad_count), SDL_free};
         if (gamepad_ids != nullptr)
         {
             for (int index = 0; index < gamepad_count; ++index)
@@ -205,11 +206,14 @@ public:
         actions_.insert_or_assign(std::move(name), ActionBinding{std::move(keys), std::move(buttons)});
     }
 
-    void bind_axis(std::string name, std::vector<Key> negative_keys, std::vector<Key> positive_keys,
-                   GamepadAxis stick_axis, GamepadButton negative_button, GamepadButton positive_button)
+    void bind_axis(std::string name, std::vector<Key> negative_keys,
+                   std::vector<Key> positive_keys, GamepadAxis stick_axis,
+                   GamepadButton negative_button, GamepadButton positive_button)
     {
-        axes_.insert_or_assign(std::move(name), AxisBinding{std::move(negative_keys), std::move(positive_keys),
-                                                            stick_axis, negative_button, positive_button});
+        AxisBinding binding{
+            std::move(negative_keys), std::move(positive_keys),
+            stick_axis, negative_button, positive_button};
+        axes_.insert_or_assign(std::move(name), std::move(binding));
     }
 
 private:
@@ -234,9 +238,12 @@ private:
 
     void open_gamepad(SDL_JoystickID instance_id)
     {
-        const auto exists = std::any_of(gamepads_.begin(), gamepads_.end(), [instance_id](const GamepadHandle& gamepad) {
-            return SDL_GetGamepadID(gamepad.get()) == instance_id;
-        });
+        const auto exists = std::any_of(
+            gamepads_.begin(), gamepads_.end(),
+            [instance_id](const GamepadHandle& gamepad)
+            {
+                return SDL_GetGamepadID(gamepad.get()) == instance_id;
+            });
         if (!exists && SDL_IsGamepad(instance_id))
         {
             if (SDL_Gamepad* gamepad = SDL_OpenGamepad(instance_id))
@@ -248,9 +255,12 @@ private:
 
     void close_gamepad(SDL_JoystickID instance_id)
     {
-        const auto found = std::find_if(gamepads_.begin(), gamepads_.end(), [instance_id](const GamepadHandle& gamepad) {
-            return SDL_GetGamepadID(gamepad.get()) == instance_id;
-        });
+        const auto found = std::find_if(
+            gamepads_.begin(), gamepads_.end(),
+            [instance_id](const GamepadHandle& gamepad)
+            {
+                return SDL_GetGamepadID(gamepad.get()) == instance_id;
+            });
         if (found != gamepads_.end())
         {
             gamepads_.erase(found);
@@ -276,8 +286,9 @@ void InputManager::bind_action(std::string name, std::vector<Key> keys, std::vec
     impl_->bind_action(std::move(name), std::move(keys), std::move(buttons));
 }
 
-void InputManager::bind_axis(std::string name, std::vector<Key> negative_keys, std::vector<Key> positive_keys,
-                             GamepadAxis stick_axis, GamepadButton negative_button, GamepadButton positive_button)
+void InputManager::bind_axis(std::string name, std::vector<Key> negative_keys,
+                             std::vector<Key> positive_keys, GamepadAxis stick_axis,
+                             GamepadButton negative_button, GamepadButton positive_button)
 {
     impl_->bind_axis(std::move(name), std::move(negative_keys), std::move(positive_keys), stick_axis,
                      negative_button, positive_button);

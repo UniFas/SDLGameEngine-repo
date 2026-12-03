@@ -18,7 +18,13 @@ Missile::Missile(Vec2 position)
     : position_{position}
 {
 }
-void Missile::on_added(PhysicsWorld&w){w.create_box(*this,position_,{12,12},CollisionCategory::PlayerMissile,static_cast<CollisionMask>(CollisionCategory::Enemy),true,true);w.set_velocity(*this,{0,-kMissileSpeed});}
+void Missile::on_added(PhysicsWorld& world)
+{
+    const CollisionMask mask = static_cast<CollisionMask>(CollisionCategory::Enemy);
+    world.create_box(*this, position_, Vec2{12.0F, 12.0F},
+                     CollisionCategory::PlayerMissile, mask, true, true);
+    world.set_velocity(*this, Vec2{0.0F, -kMissileSpeed});
+}
 
 void Missile::update(float delta_seconds, InputManager&, Level& level)
 {
@@ -28,8 +34,20 @@ void Missile::update(float delta_seconds, InputManager&, Level& level)
         level.destroy(*this);
     }
 }
-void Missile::after_physics(const PhysicsWorld&w){position_=w.position(*this);}
-void Missile::on_collision(Actor& other,Level&level){if(dynamic_cast<Enemy*>(&other)){level.spawn(std::make_unique<Explosion>(position_));level.destroy(*this);level.destroy(other);}}
+void Missile::after_physics(const PhysicsWorld& world)
+{
+    position_ = world.position(*this);
+}
+
+void Missile::on_collision(Actor& other, Level& level)
+{
+    if (dynamic_cast<Enemy*>(&other) != nullptr)
+    {
+        level.spawn(std::make_unique<Explosion>(position_));
+        level.destroy(*this);
+        level.destroy(other);
+    }
+}
 
 void Missile::render(Renderer& renderer) const
 {

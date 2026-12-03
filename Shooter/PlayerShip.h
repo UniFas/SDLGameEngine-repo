@@ -19,12 +19,15 @@ public:
     void render(Renderer& renderer) const override;
 
 private:
+    // Starting health restored for the initial and respawned ship.
+    static constexpr int kStartingHealth = 3;
+
     int screen_width_{};
     int screen_height_{};
     Vec2 position_;
     Animator animator_;
     float fire_cooldown_{};
-    int health_{3};
+    int health_{kStartingHealth};
     float invulnerability_{};
     bool dying_{};
 };

@@ -16,13 +16,18 @@ public:
     ContextHandle(const ContextHandle&) = delete;
     ContextHandle& operator=(const ContextHandle&) = delete;
     [[nodiscard]] SDL_GLContext get() const noexcept { return value_; }
-    [[nodiscard]] SDL_GLContext release() noexcept { const SDL_GLContext value = value_; value_ = nullptr; return value; }
+    [[nodiscard]] SDL_GLContext release() noexcept
+    {
+        const SDL_GLContext value = value_;
+        value_ = nullptr;
+        return value;
+    }
 private:
     SDL_GLContext value_{};
 };
 }
 
-GLContext::GLContext(SDL_Window* window)
+GLContext::GLContext(SDL_Window* window, bool vsync)
 {
     ContextHandle context{SDL_GL_CreateContext(window)};
     if (context.get() == nullptr)
@@ -34,6 +39,13 @@ GLContext::GLContext(SDL_Window* window)
     {
         throw std::runtime_error{"OpenGL function loading failed"};
     }
+
+    const int swap_interval = vsync ? 1 : 0;
+    if (!SDL_GL_SetSwapInterval(swap_interval))
+    {
+        SDL_LogWarn(SDL_LOG_CATEGORY_VIDEO, "Could not set the OpenGL swap interval: %s", SDL_GetError());
+    }
+
     context_ = context.release();
 }
 

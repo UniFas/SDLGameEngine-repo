@@ -27,7 +27,9 @@ public:
     explicit Loner(Vec2 position);
     const char* texture() const override { return "assets/LonerA.bmp"; }
     void update(float, InputManager&, Level&) override;
-private: float fire_timer_{}; float direction_{1.0F};
+private:
+    float fire_timer_{};
+    float direction_{1.0F};
 };
 class Rusher final : public Enemy
 {
@@ -46,7 +48,11 @@ public:
     void after_physics(const PhysicsWorld&) override;
     void on_collision(Actor&, Level&) override;
     void render(Renderer&) const override;
-private: Vec2 position_, velocity_; float angle_{}; bool hit_{};
+private:
+    Vec2 position_;
+    Vec2 velocity_;
+    float angle_{};
+    bool hit_{};
 };
 class Explosion final : public Actor
 {
@@ -54,7 +60,9 @@ public:
     explicit Explosion(Vec2 position);
     void update(float, InputManager&, Level&) override;
     void render(Renderer&) const override;
-private: Vec2 position_; Animator animator_;
+private:
+    Vec2 position_;
+    Animator animator_;
 };
 class RespawnTimer final : public Actor
 {
@@ -62,7 +70,10 @@ public:
     RespawnTimer(int width, int height);
     void update(float, InputManager&, Level&) override;
     void render(Renderer&) const override;
-private: int width_, height_; float elapsed_{};
+private:
+    int width_{};
+    int height_{};
+    float elapsed_{};
 };
 class ShooterSpawner final : public Actor
 {
@@ -70,5 +81,9 @@ public:
     explicit ShooterSpawner(int width);
     void update(float, InputManager&, Level&) override;
     void render(Renderer&) const override {}
-private: int width_; float elapsed_{}; float loner_elapsed_{}; std::mt19937 random_{std::random_device{}()};
+private:
+    int width_{};
+    float elapsed_{};
+    float loner_elapsed_{};
+    std::mt19937 random_{std::random_device{}()};
 };

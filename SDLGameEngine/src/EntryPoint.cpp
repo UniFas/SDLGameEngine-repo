@@ -26,7 +26,8 @@ int main(int argc, char* argv[])
         if (argc == 3 && std::string_view{argv[1]} == "--smoke-seconds")
         {
             const std::string_view value{argv[2]};
-            const auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), smoke_seconds);
+            const auto [end, error] = std::from_chars(
+                value.data(), value.data() + value.size(), smoke_seconds);
             if (error != std::errc{} || end != value.data() + value.size() || smoke_seconds < 1)
                 throw std::invalid_argument{"--smoke-seconds requires a positive integer"};
         }

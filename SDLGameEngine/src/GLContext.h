@@ -6,7 +6,7 @@
 class GLContext
 {
 public:
-    explicit GLContext(SDL_Window* window);
+    GLContext(SDL_Window* window, bool vsync);
     ~GLContext();
     GLContext(const GLContext&) = delete;
     GLContext& operator=(const GLContext&) = delete;

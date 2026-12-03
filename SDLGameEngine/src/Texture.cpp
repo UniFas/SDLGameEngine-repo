@@ -81,7 +81,9 @@ std::vector<unsigned char> Texture::load_keyed_bmp(const std::string& path, int&
         for (int row = 0; row < height; ++row)
         {
             auto* destination_row = pixels.data() + static_cast<std::size_t>(row) * row_size;
-            const auto* source_row = source_pixels + static_cast<std::size_t>(row) * static_cast<std::size_t>(rgba->pitch);
+            const auto source_row_offset =
+                static_cast<std::size_t>(row) * static_cast<std::size_t>(rgba->pitch);
+            const auto* source_row = source_pixels + source_row_offset;
             for (int column = 0; column < width; ++column)
             {
                 const std::size_t offset = static_cast<std::size_t>(column) * 4U;

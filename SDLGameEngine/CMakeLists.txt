@@ -15,6 +15,8 @@ add_library(SDLGameEngine STATIC
     src/Animator.cpp
     src/GLRenderer.cpp
     src/GLRenderer.h
+    src/GLHandles.cpp
+    src/GLHandles.h
     src/GLContext.cpp
     src/GLContext.h
     src/Level.cpp

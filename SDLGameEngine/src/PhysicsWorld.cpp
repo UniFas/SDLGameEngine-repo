@@ -76,7 +76,10 @@ void PhysicsWorld::set_velocity(Actor& actor, Vec2 velocity)
 void PhysicsWorld::set_position(Actor& actor, Vec2 position, float angle)
 {
     const auto found = impl_->bodies.find(&actor);
-    if (found != impl_->bodies.end()) b2Body_SetTransform(found->second->id, to_meters(position), b2MakeRot(angle));
+    if (found != impl_->bodies.end())
+    {
+        b2Body_SetTransform(found->second->id, to_meters(position), b2MakeRot(angle));
+    }
 }
 Vec2 PhysicsWorld::position(const Actor& actor) const
 {

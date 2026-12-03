@@ -1,0 +1,62 @@
+classDiagram
+    direction LR
+
+    namespace Engine {
+        class Engine
+        class EngineConfig
+        class Game
+        class EngineImpl["Engine::Impl"]
+        class Renderer
+        class GLRenderer
+        class ResourceManager
+        class Texture
+        class Shader
+        class InputManager
+        class Level
+        class Actor
+        class PhysicsWorld
+        class AnimationClip
+        class Animator
+    }
+
+    namespace Shooter {
+        class ShooterGame
+        class ShooterLevel
+        class ShooterBackground
+        class PlayerShip
+        class Missile
+        class Enemy
+        class Loner
+        class Rusher
+        class EnemyProjectile
+        class Explosion
+        class RespawnTimer
+        class ShooterSpawner
+    }
+
+    Game <|-- ShooterGame
+    Renderer <|-- GLRenderer
+    Level <|-- ShooterLevel
+    Actor <|-- ShooterBackground
+    Actor <|-- PlayerShip
+    Actor <|-- Missile
+    Actor <|-- Enemy
+    Actor <|-- EnemyProjectile
+    Actor <|-- Explosion
+    Actor <|-- RespawnTimer
+    Actor <|-- ShooterSpawner
+    Enemy <|-- Loner
+    Enemy <|-- Rusher
+
+    Engine *-- EngineImpl : unique_ptr
+    EngineImpl *-- EngineConfig : value
+    EngineImpl *-- GLRenderer : value
+    EngineImpl *-- InputManager : value
+    Engine ..> Level : runs
+    GLRenderer *-- ResourceManager : value
+    ResourceManager *-- Texture : unique_ptr cache
+    ResourceManager *-- Shader : unique_ptr cache
+    Level *-- PhysicsWorld : unique_ptr
+    Level *-- Actor : unique_ptr actors
+    Animator *-- AnimationClip : value clips
+

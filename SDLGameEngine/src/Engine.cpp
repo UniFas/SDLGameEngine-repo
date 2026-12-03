@@ -21,7 +21,7 @@ class Engine::Impl
 public:
     explicit Impl(const EngineConfig& engine_config)
         : config{engine_config}, sdl_context{}, window{config.title, config.width, config.height},
-          gl_context{window.native_handle()},
+          gl_context{window.native_handle(), config.vsync},
           input{}, renderer{config.width, config.height, config.width, config.height}
     {
         int drawable_width{};

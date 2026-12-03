@@ -93,8 +93,10 @@ std::unique_ptr<Texture> ResourceManager::make_star_layer() const
         {
             for (int x = 0; x < sprite_width; ++x)
             {
-                const std::size_t source_offset =
-                    (static_cast<std::size_t>(source_y + y) * sheet_columns * sprite_width + source_x + x) * 4U;
+                const std::size_t source_pixel =
+                    static_cast<std::size_t>(source_y + y) * sheet_columns * sprite_width +
+                    static_cast<std::size_t>(source_x + x);
+                const std::size_t source_offset = source_pixel * 4U;
                 if (sheet[source_offset + 3U] == 0U) continue;
                 for (int sy = 0; sy < scale; ++sy)
                 {

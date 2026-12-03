@@ -10,6 +10,8 @@ struct EngineConfig
     int height{480};
     float fixed_timestep{1.0F / 60.0F};
     float max_accumulated_time{0.25F};
+    // Set false here to disable VSync; it is enabled by default.
+    bool vsync{true};
     // Optional graceful exit used by command-line smoke runs; zero means run until quit.
     float auto_exit_after_seconds{};
 };
